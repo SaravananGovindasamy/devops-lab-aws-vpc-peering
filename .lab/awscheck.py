@@ -21,8 +21,13 @@ def aws(*a):
 
 
 check("no AWS keys in the repository", subprocess.run("git grep -lE 'AKIA[0-9A-Z]{16}' -- . ':!.lab' ':!verify.sh'", shell=True, capture_output=True, text=True).stdout.strip() == "")
-F = "Name=tag:lab,Values=aws-vpc-peering"
-vpcs = {next((t["Value"] for t in v.get("Tags", []) if t["Key"] == "Name"), "?"): v for v in (aws("ec2", "describe-vpcs", "--filters", F) or {}).get("Vpcs", [])}
+try:
+    H = subprocess.check_output(["bash", ".lab/handle.sh"], stderr=subprocess.STDOUT, text=True).strip()
+except subprocess.CalledProcessError as e:
+    print(e.output.strip()); sys.exit(1)
+print("Your handle: %s (the checks look only at resources tagged student=%s)" % (H, H))
+F = ["Name=tag:lab,Values=aws-vpc-peering", "Name=tag:student,Values=" + H]
+vpcs = {next((t["Value"] for t in v.get("Tags", []) if t["Key"] == "Name"), "?"): v for v in (aws("ec2", "describe-vpcs", "--filters", *F) or {}).get("Vpcs", [])}
 check("the two networks exist (staging 10.1.0.0/16 and analytics 10.2.0.0/16)", sorted(vpcs) == ["analytics", "staging"], "./setup.sh")
 if len(vpcs) != 2:
     print("\nNothing else can be checked.\n%d check(s) failed, %d passed" % (failed, passed)); sys.exit(1)
@@ -31,6 +36,7 @@ print("== The peering ==")
 pcs = (aws("ec2", "describe-vpc-peering-connections", "--filters", "Name=status-code,Values=active") or {}).get("VpcPeeringConnections", [])
 pc = next((p for p in pcs if {p["RequesterVpcInfo"]["VpcId"], p["AccepterVpcInfo"]["VpcId"]} == {st["VpcId"], an["VpcId"]}), None)
 check("an ACTIVE peering connection joins staging and analytics (requested and accepted)", bool(pc))
+check("the peering connection is tagged student=%s (the teardown proof looks for that tag)" % H, bool(pc) and any(t["Key"] == "student" and t["Value"] == H for t in pc.get("Tags", [])))
 print("== Routes (both directions) ==")
 def routes(vpc):
     return [r for rt in (aws("ec2", "describe-route-tables", "--filters", "Name=vpc-id,Values=" + vpc["VpcId"]) or {}).get("RouteTables", []) for r in rt["Routes"]]
@@ -43,7 +49,7 @@ rules = (aws("ec2", "describe-security-group-rules", "--filters", "Name=group-id
 ing = [r for r in rules if not r["IsEgress"]]
 check("the staging server accepts exactly one thing: TCP 80 from 10.2.0.0/16", len(ing) == 1 and ing[0]["FromPort"] == 80 and ing[0]["ToPort"] == 80 and ing[0].get("CidrIpv4") == "10.2.0.0/16", "found %s" % [(r["FromPort"], r.get("CidrIpv4")) for r in ing])
 print("== What the servers say ==")
-insts = [i for r in (aws("ec2", "describe-instances", "--filters", F, "Name=tag:Name,Values=analytics-server", "Name=instance-state-name,Values=running") or {}).get("Reservations", []) for i in r["Instances"]]
+insts = [i for r in (aws("ec2", "describe-instances", "--filters", *F, "Name=tag:Name,Values=analytics-server", "Name=instance-state-name,Values=running") or {}).get("Reservations", []) for i in r["Instances"]]
 tags = {t["Key"]: t["Value"] for t in (insts[0].get("Tags", []) if insts else [])}
 check("the analytics server reports peer-http = ok (it just reached the staging server over the peering)", tags.get("peer-http") == "ok", "its tag says %r, last checked %s" % (tags.get("peer-http"), tags.get("peer-checked")))
 print()

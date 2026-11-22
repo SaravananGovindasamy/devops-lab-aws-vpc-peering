@@ -33,12 +33,18 @@ Two networks built by different people for different purposes, and a connection 
 ./setup.sh
 ```
 
+Everyone on the course shares one AWS account, so every name and tag carries **your handle** (your IAM user name, shortened). Print it once; wherever this page says `<handle>`, use that word. Never touch a resource that carries someone else's:
+
+```bash
+H=$(bash .lab/handle.sh); echo $H
+```
+
 You get **staging** (`10.1.0.0/16`, a server at `10.1.1.10` that answers HTTP on port 80) and **analytics** (`10.2.0.0/16`, a server at `10.2.1.10`). The analytics server calls `http://10.1.1.10/` every 20 seconds and **writes the result on its own tags**: `peer-http` is `ok` or `fail`, and `peer-checked` is the time of the last try.
 
 2. Watch the tag (give the server a minute or two to install its little script):
 
 ```bash
-aws ec2 describe-instances --filters Name=tag:Name,Values=analytics-server Name=instance-state-name,Values=running \
+aws ec2 describe-instances --filters Name=tag:student,Values=$H Name=tag:Name,Values=analytics-server Name=instance-state-name,Values=running \
   --query 'Reservations[0].Instances[0].Tags[?starts_with(Key,`peer`)].[Key,Value]' --output text
 ```
 
@@ -53,11 +59,11 @@ It says `fail`. Say why, before you touch anything: there are at least three rea
 Create a peering connection **from the analytics VPC to the staging VPC** and **accept** it (you own both sides, so you accept your own request):
 
 ```bash
-aws ec2 create-vpc-peering-connection --vpc-id <analytics vpc> --peer-vpc-id <staging vpc> --tag-specifications 'ResourceType=vpc-peering-connection,Tags=[{Key=lab,Value=aws-vpc-peering}]'
+aws ec2 create-vpc-peering-connection --vpc-id <analytics vpc> --peer-vpc-id <staging vpc> --tag-specifications 'ResourceType=vpc-peering-connection,Tags=[{Key=lab,Value=aws-vpc-peering},{Key=student,Value=<handle>}]'
 aws ec2 accept-vpc-peering-connection --vpc-peering-connection-id <pcx-...>
 ```
 
-(Find the VPC ids with `aws ec2 describe-vpcs --filters Name=tag:lab,Values=aws-vpc-peering`.) Check its state: `pending-acceptance`, then `active`.
+(Find the VPC ids with `aws ec2 describe-vpcs --filters Name=tag:student,Values=$H`.) Check its state: `pending-acceptance`, then `active`.
 
 > **Think** What would have happened if both networks used `10.0.0.0/16`? Why does peering refuse overlapping address ranges, and what would you do in a company that has already done it?
 
