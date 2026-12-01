@@ -16,8 +16,10 @@ bad() { say "- ❌ $*"; fail=1; }
 say "## Lab check"
 say ""
 
-# 1. Answers filled in
-if [ ! -f SUBMISSION.md ]; then
+# 1. Answers filled in (labs without a SUBMISSION.md skip this and the teardown proof)
+if [ "${SUBMISSION:-yes}" = "no" ]; then
+  ok "No questionnaire in this lab: your committed files are the submission"
+elif [ ! -f SUBMISSION.md ]; then
   bad "SUBMISSION.md is missing"
 elif grep -q "replace this line with your answer" SUBMISSION.md; then
   left=$(grep -c "replace this line with your answer" SUBMISSION.md)

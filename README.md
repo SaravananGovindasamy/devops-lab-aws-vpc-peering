@@ -20,21 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** two separate private networks (VPCs) cannot talk to each other. You connect them privately with VPC peering, and you see what fails when one piece is missing.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| an analytics server that cannot reach the staging server in another VPC | a working peering connection with routes both ways and one firewall rule, proven by the server itself, and a clean teardown |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=ba7d1479" width="300" alt="Two networks connected by a peering link and routes on both sides"></p>
 
-```text
-#staging-platform                                        Thursday
-Analytics   : our server must call the staging service. Privately.
-              Not over the internet. Deadline is Monday.
-Platform    : we are not putting staging on the internet for you.
-Security    : agreed. Private only.
-Analytics   : so... VPC peering? Peering is easy, right?
-Platform    : it looks easy, and it fails silently when one piece is missing.
-```
-
-Two networks built by different people for different purposes, and a connection that has to be both private and correct. You will look at the two networks that cannot talk, build the peering halfway and watch it fail, then complete it. The ticket closes when the analytics server reaches the staging service over AWS's own network.
+The analytics team needs their server to call the staging service by Monday, privately, never over the internet. Peering looks easy, but it fails silently when one piece is missing. You build it halfway, watch it fail, then finish it.
 
 > [!IMPORTANT]
 > **Your mission**
