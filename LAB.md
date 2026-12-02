@@ -21,6 +21,18 @@ The analytics team needs their server to call the staging service by Monday, pri
 
 ---
 
+## Words you will meet
+
+| Word | In plain words |
+|------|----------------|
+| **VPC** | your own private network inside AWS. Two VPCs cannot talk to each other by default |
+| **VPC peering** | a private link between two VPCs, so servers can reach each other by private address |
+| **route table** | the signposts of a subnet: "traffic for X goes through Y". Peering needs a signpost on **both** sides |
+| **security group** | a firewall on a server. It must allow the caller's address |
+| **CIDR** (`10.1.0.0/16`) | an address range. The two VPCs must not overlap |
+
+---
+
 ## Part 0 - Set the scene
 
 1. **Fork** this repository, clone it, and build the two networks:
@@ -44,7 +56,7 @@ aws ec2 describe-instances --filters Name=tag:student,Values=$H Name=tag:Name,Va
   --query 'Reservations[0].Instances[0].Tags[?starts_with(Key,`peer`)].[Key,Value]' --output text
 ```
 
-It says `fail`. Say why, before you touch anything: there are at least three reasons, in three different places.
+You should see two lines, `peer-checked` with a time and `peer-http` with the word `fail`. It says `fail`. Say why, before you touch anything: there are at least three reasons, in three different places.
 
 > **Think** Both servers have public IPs and sit in networks with an internet gateway. Why does the analytics server not simply call the staging server's public address? What is wrong with that when the security group is open to the internet?
 
