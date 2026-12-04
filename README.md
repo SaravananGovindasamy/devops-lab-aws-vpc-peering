@@ -99,6 +99,18 @@ aws ec2 accept-vpc-peering-connection --vpc-peering-connection-id <pcx-...>
 
 (Find the VPC ids with `aws ec2 describe-vpcs --filters Name=tag:student,Values=$H`.) Check its state: `pending-acceptance`, then `active`.
 
+<details>
+<summary>Show how to find the ids you need in Part 2 and 3</summary>
+
+```bash
+aws ec2 describe-route-tables --filters Name=vpc-id,Values=<a vpc id> --query 'RouteTables[].[RouteTableId,Associations[0].SubnetId]' --output text
+aws ec2 describe-security-groups --filters Name=tag:student,Values=$H --query 'SecurityGroups[].[GroupId,GroupName]' --output text
+```
+
+Each VPC has one route table that the lab's subnet uses (it is the one with an association to a subnet) and a *main* one without. The second command lists the security groups, including `clippy-staging`. Or click: *VPC → Route tables*, and look at the VPC column.
+
+</details>
+
 > [!NOTE]
 > **Think** What would have happened if both networks used `10.0.0.0/16`? Why does peering refuse overlapping address ranges, and what would you do in a company that has already done it?
 
