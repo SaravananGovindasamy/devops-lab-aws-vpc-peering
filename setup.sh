@@ -4,6 +4,7 @@
 #   analytics VPC 10.2.0.0/16   server 10.2.1.10, tries to call the staging server every 20 seconds
 #             and writes the result on ITS OWN tags (peer-http = ok or fail), so you and verify.sh can read it.
 set -u
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then echo "Run this without sudo: ./setup.sh (with sudo, the files it creates belong to root)." >&2; exit 1; fi
 cd "$(dirname "$0")"
 STUDENT=$(bash .lab/handle.sh) || exit 1
 aws sts get-caller-identity >/dev/null 2>&1 || { echo "No working AWS credentials." >&2; exit 1; }

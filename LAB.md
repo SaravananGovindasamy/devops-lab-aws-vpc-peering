@@ -41,6 +41,8 @@ The analytics team needs their server to call the staging service by Monday, pri
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 Everyone on the course shares one AWS account, so every name and tag carries **your handle** (your IAM user name, shortened). Print it once; wherever this page says `<handle>`, use that word. Never touch a resource that carries someone else's:
 
 ```bash
